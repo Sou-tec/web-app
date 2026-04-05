@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analyzer</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        .container {
+            background: white;
+            padding: 40px 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 680px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        p.subtitle {
+            color: #666;
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 180px;
+            padding: 18px;
+            font-size: 1.05rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 16px;
+            resize: vertical;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+        }
+
+        button {
+            padding: 14px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        #result {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 16px;
+            font-size: 1.3rem;
+            min-height: 80px;
+            transition: all 0.4s ease;
+            display: none;
+        }
+
+        .positive { 
+            background: #e8f5e9; 
+            color: #2e7d32; 
+            border: 2px solid #4caf50;
+        }
+        .negative { 
+            background: #ffebee; 
+            color: #c62828; 
+            border: 2px solid #ef5350;
+        }
+        .neutral { 
+            background: #e3f2fd; 
+            color: #1565c0; 
+            border: 2px solid #42a5f5;
+        }
+
+        .score {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        .emoji {
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🧠 Sentiment Analyzer</h1>
+        <p class="subtitle">Discover the emotion behind any text</p>
+
+        <textarea id="text" placeholder="Type or paste your text here..."></textarea>
+
+        <button onclick="analyze()">Analyze Sentiment</button>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function analyze() {
+            const text = document.getElementById("text").value.trim();
+            const resultDiv = document.getElementById("result");
+
+            if (!text) {
+                resultDiv.style.display = "block";
+                resultDiv.innerHTML = `<p style="color:#d32f2f;">Please enter some text to analyze.</p>`;
+                return;
+            }
+
+            // Show loading state
+            resultDiv.style.display = "block";
+            resultDiv.innerHTML = `
+                <div style="color:#666; font-size:1.1rem;">
+                    Analyzing...
+                </div>
+            `;
+
+            try {
+                let response = await fetch("http://127.0.0.1:5000/predict", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text: text })
+                });
+
+                let data = await response.json();
+
+                let emoji = "😐";
+                let sentimentClass = "neutral";
+
+                if (data.sentiment.toLowerCase() === "positive") {
+                    emoji = "😊";
+                    sentimentClass = "positive";
+                } else if (data.sentiment.toLowerCase() === "negative") {
+                    emoji = "😞";
+                    sentimentClass = "negative";
+                }
+
+                resultDiv.className = sentimentClass;
+                resultDiv.innerHTML = `
+                    <div class="emoji">${emoji}</div>
+                    <strong>Sentiment:</strong> ${data.sentiment}<br>
+                    <div class="score">Score: ${data.score}</div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <p style="color:#d32f2f;">Error connecting to server.<br>
+                    Make sure your Flask backend is running on port 5000.</p>
+                `;
+            }
+        }
+
+        // Bonus: Allow pressing Enter (Ctrl/Cmd + Enter) to analyze
+        document.getElementById("text").addEventListener("keydown", function(e) {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                analyze();
+            }
+        });
+    </script>
+
+</body>
+</html>
